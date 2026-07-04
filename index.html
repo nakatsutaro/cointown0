@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コインタウン - くらいマスター</title>
+<style>
+body{font-family:sans-serif;max-width:900px;margin:auto;padding:12px;background:#f5f7ff;text-align:center}
+.card{background:white;border-radius:16px;padding:16px;margin:10px;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.coin{font-size:28px;padding:10px;margin:6px}
+button{font-size:18px;padding:10px 14px;border-radius:10px;border:1px solid #ccc}
+.big{font-size:34px}
+.hidden{display:none}
+.row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+input{font-size:24px;width:120px;text-align:center}
+</style>
+</head>
+<body>
+<h1>🏪 コインタウン</h1>
+
+<div class="card">
+<div id="status">Lv1 ⭐0</div>
+<div id="world">100のくらい・10のくらい・1のくらいを学ぼう！</div>
+</div>
+
+<div class="card">
+<h2 id="modeTitle"></h2>
+<div id="question" class="big"></div>
+<div id="game"></div>
+<div id="message"></div>
+</div>
+
+<script>
+let level=+localStorage.getItem("kt_level")||1;
+let stars=+localStorage.getItem("kt_stars")||0;
+let answer=0;
+let mode=0;
+
+function save(){
+ localStorage.setItem("kt_level",level);
+ localStorage.setItem("kt_stars",stars);
+}
+
+function status(){
+ document.getElementById("status").textContent=`Lv${level} ⭐${stars}`;
+}
+
+function reward(){
+ stars++;
+ if(stars%5===0) level++;
+ save(); status();
+ document.getElementById("message").textContent="🎉 せいかい！";
+ setTimeout(nextGame,800);
+}
+
+function nextGame(){
+ document.getElementById("message").textContent="";
+ mode=Math.floor(Math.random()*3);
+ if(mode===0) makeMoneyGame();
+ if(mode===1) readMoneyGame();
+ if(mode===2) exchangeGame();
+}
+
+function makeMoneyGame(){
+ document.getElementById("modeTitle").textContent="おかねをつくろう";
+ let max=Math.min(999,100+level*80);
+ answer=Math.floor(Math.random()*max)+1;
+
+ document.getElementById("question").textContent=`${answer}円 をつくろう！`;
+
+ let game=document.getElementById("game");
+ game.innerHTML=`
+ <div class="row">
+ <div>100円<br><button onclick="chg('h',-1)">－</button>
+ <span id="h">0</span>
+ <button onclick="chg('h',1)">＋</button></div>
+
+ <div>10円<br><button onclick="chg('t',-1)">－</button>
+ <span id="t">0</span>
+ <button onclick="chg('t',1)">＋</button></div>
+
+ <div>1円<br><button onclick="chg('o',-1)">－</button>
+ <span id="o">0</span>
+ <button onclick="chg('o',1)">＋</button></div>
+ </div>
+ <div class="big" id="total">0円</div>
+ <button onclick="checkMake()">こたえる</button>`;
+
+ window.h=0; window.t=0; window.o=0;
+}
+
+function chg(k,d){
+ window[k]=Math.max(0,window[k]+d);
+ document.getElementById(k).textContent=window[k];
+ document.getElementById("total").textContent=(h*100+t*10+o)+"円";
+}
+
+function checkMake(){
+ if(h*100+t*10+o===answer) reward();
+ else document.getElementById("message").textContent="😊 もういちど";
+}
+
+function readMoneyGame(){
+ document.getElementById("modeTitle").textContent="よみとろう";
+
+ let h=Math.floor(Math.random()*9)+1;
+ let t=Math.floor(Math.random()*10);
+ let o=Math.floor(Math.random()*10);
+
+ answer=h*100+t*10+o;
+
+ document.getElementById("question").innerHTML=
+ `🟡100円×${h}<br>🟢10円×${t}<br>⚪1円×${o}`;
+
+ document.getElementById("game").innerHTML=`
+ <input id="ans" type="number">
+ <button onclick="checkRead()">OK</button>`;
+}
+
+function checkRead(){
+ if(+document.getElementById("ans").value===answer) reward();
+ else document.getElementById("message").textContent="😊 もういちど";
+}
+
+function exchangeGame(){
+ document.getElementById("modeTitle").textContent="こうかんやさん";
+
+ let q=Math.random()<0.5;
+
+ if(q){
+   answer=1;
+   document.getElementById("question").textContent="10円玉10まい → ?";
+   document.getElementById("game").innerHTML=`
+   <button onclick="pick(1)">100円玉1まい</button>
+   <button onclick="pick(2)">10円玉1まい</button>
+   <button onclick="pick(3)">1円玉10まい</button>`;
+ }else{
+   answer=2;
+   document.getElementById("question").textContent="1円玉10まい → ?";
+   document.getElementById("game").innerHTML=`
+   <button onclick="pick(1)">100円玉1まい</button>
+   <button onclick="pick(2)">10円玉1まい</button>
+   <button onclick="pick(3)">1円玉1まい</button>`;
+ }
+}
+
+function pick(n){
+ if(n===answer) reward();
+ else document.getElementById("message").textContent="😊 もういちど";
+}
+
+status();
+nextGame();
+</script>
+</body>
+</html>
